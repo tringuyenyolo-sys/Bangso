@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bảng số">
+<meta name="theme-color" content="#15171c">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Bảng số 1–100</title>
+<style>
+:root{--bg:#15171c;--cell:#20242c;--ink:#e9e7e1;--line:#343a46;--glow:#ffb400;--glow-ink:#2a1d00;--key:#e9e7e1;--key-ink:#15171c;--alt:#2c313c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS",system-ui,-apple-system,sans-serif;touch-action:manipulation;overscroll-behavior:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px calc(env(safe-area-inset-bottom,0px) + 10px)}
+#disp{font-size:clamp(2rem,6vh,3rem);font-weight:700;color:var(--glow);line-height:1;min-height:1em}
+.board{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;width:min(100%,50dvh,520px)}
+.c{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:var(--cell);border:1px solid var(--line);border-radius:6px;font-size:clamp(.65rem,3.4vw,1.1rem);font-weight:600;color:var(--ink);padding:0;font-family:inherit;transition:background .2s,transform .2s,box-shadow .2s}
+.c.on{background:var(--glow);border-color:var(--glow);color:var(--glow-ink);transform:scale(1.25);box-shadow:0 0 0 2px var(--glow),0 0 18px 6px var(--glow);position:relative;z-index:2;animation:pulse .9s ease-in-out 2}
+@keyframes pulse{50%{box-shadow:0 0 0 4px var(--glow),0 0 30px 12px var(--glow)}}
+@media (prefers-reduced-motion:reduce){.c.on{animation:none}}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(100%,360px)}
+.k{height:min(7.2dvh,54px);font-size:1.5rem;font-weight:600;border:0;border-radius:12px;background:var(--key);color:var(--key-ink);font-family:inherit}
+.k.alt{background:var(--alt);color:var(--ink);font-size:1.05rem}
+.k:active{opacity:.7}
+.k.wide{grid-column:1/-1;height:min(6dvh,46px)}
+</style>
+</head>
+<body>
+<div id="disp" aria-live="polite">–</div>
+<div class="board" id="board"></div>
+<div class="pad" id="pad"></div>
+<script>
+var board=document.getElementById('board'),disp=document.getElementById('disp'),pad=document.getElementById('pad');
+var buf='',timer=null;
+function shuffled(){var a=[],i,j,t;for(i=1;i<=100;i++)a.push(i);for(i=99;i>0;i--){j=Math.floor(Math.random()*(i+1));t=a[i];a[i]=a[j];a[j]=t}return a}
+function render(){board.innerHTML='';shuffled().forEach(function(v){var b=document.createElement('button');b.className='c';b.textContent=v;b.dataset.v=v;b.onclick=function(){buf=String(v);light(v)};board.appendChild(b)})}
+function clearLit(){var e=board.querySelector('.on');if(e)e.classList.remove('on')}
+function light(v){clearLit();var el=board.querySelector('[data-v="'+v+'"]');if(el)el.classList.add('on');disp.textContent=v}
+function setBuf(s){buf=s;var v=parseInt(s,10);if(v>=1&&v<=100)light(v);else{clearLit();disp.textContent=s||'–'}}
+function press(k){var nb=buf+k;if(nb.length>3||parseInt(nb,10)>100)nb=k;setBuf(nb);clearTimeout(timer);timer=setTimeout(function(){buf=''},1200)}
+function back(){setBuf(buf.slice(0,-1))}
+function wipe(){setBuf('')}
+function shuffle(){render();wipe()}
+['1','2','3','4','5','6','7','8','9','⌫','0','Tắt'].forEach(function(t){var b=document.createElement('button');var num=/\d/.test(t);b.className='k'+(num?'':' alt');b.textContent=t;
+b.onclick=function(){if(num)press(t);else if(t==='⌫')back();else wipe()};pad.appendChild(b)});
+var sb=document.createElement('button');sb.className='k alt wide';sb.textContent='Xáo trộn bảng';sb.onclick=shuffle;pad.appendChild(sb);
+document.addEventListener('keydown',function(e){if(e.ctrlKey||e.metaKey||e.altKey)return;var k=e.key;
+if(/^[0-9]$/.test(k)){e.preventDefault();press(k)}else if(k==='Backspace')back();else if(k==='Escape'||k==='Delete')wipe()});
+render();
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+</script>
+</body>
+</html>
